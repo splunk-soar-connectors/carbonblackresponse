@@ -7692,9 +7692,19 @@
         }
     ],
     "pip39_dependencies": {
-        "wheel": []
+        "wheel": [
+            {
+                "module": "parse",
+                "input_file": "wheels/shared/parse-1.20.2-py2.py3-none-any.whl"
+            }
+        ]
     },
     "pip313_dependencies": {
-        "wheel": []
+        "wheel": [
+            {
+                "module": "parse",
+                "input_file": "wheels/shared/parse-1.20.2-py2.py3-none-any.whl"
+            }
+        ]
     }
 }
