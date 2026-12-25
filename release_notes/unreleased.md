@@ -1,4 +1,5 @@
-# Bug Fixes
+# Breaking Changes
 
-* Updated the development commit hooks.
-* Bundled the missing `parse` dependency so the connector can load on SOAR.
+# Features
+
+# Bug Fixes
