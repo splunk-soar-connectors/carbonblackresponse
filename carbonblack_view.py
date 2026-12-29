@@ -14,7 +14,6 @@
 # and limitations under the License.
 import carbonblack_consts as consts
 
-
 # pylint: disable=E1601
 
 
