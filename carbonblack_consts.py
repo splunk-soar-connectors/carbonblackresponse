@@ -48,14 +48,24 @@ CARBONBLACK_ERROR_INVALID_QUERY_TYPE = "Invalid query type, valid types are '{ty
 CARBONBLACK_ERROR_INVALID_RANGE = "Invalid range, please specify in the format of start-end"
 CARBONBLACK_ERROR_INVALID_ALERT_STATUS = "Invalid alert status, valid values are '{status}'"
 CARBONBLACK_SUCC_SYNC_EVENTS = "Successfully synchronized sensor events."
-CARBONBLACK_SUCC_QUARANTINE = "Quarantine action succeeded. It might take some time for the endpoint to get isolated."
-CARBONBLACK_SUCC_UNQUARANTINE = "Unquarantine action succeeded. It might take some time for the endpoint to take effect."
-CARBONBLACK_SUCC_BLOCK = "Block hash action succeeded. It might take some time for blacklisting to take effect."
-CARBONBLACK_SUCC_UNBLOCK = "Unblock hash action succeeded. It might take some time for unblocking to take effect."
+CARBONBLACK_SUCC_QUARANTINE = (
+    "Quarantine action succeeded. It might take some time for the endpoint to get isolated."
+)
+CARBONBLACK_SUCC_UNQUARANTINE = (
+    "Unquarantine action succeeded. It might take some time for the endpoint to take effect."
+)
+CARBONBLACK_SUCC_BLOCK = (
+    "Block hash action succeeded. It might take some time for blacklisting to take effect."
+)
+CARBONBLACK_SUCC_UNBLOCK = (
+    "Unblock hash action succeeded. It might take some time for unblocking to take effect."
+)
 CARBONBLACK_MSG_FILE_NOT_FOUND = "File Not Found"
 CARBONBLACK_ERROR_NO_ENDPOINTS = "Unable to find any endpoints with hostname/IP {0}"
 CARBONBLACK_SUCC_RESET_SESSION = "Sensor {session_id} successfully reset"
-CARBONBLACK_ERROR_RESET_SESSION = "Session {session_id} not found or is in an invalid state to keep alive"
+CARBONBLACK_ERROR_RESET_SESSION = (
+    "Session {session_id} not found or is in an invalid state to keep alive"
+)
 
 CARBONBLACK_ADDED_WATCHLIST = "Added alert"
 CARBONBLACK_ADDING_WATCHLIST = "Adding alert"
@@ -63,13 +73,19 @@ CARBONBLACK_DOING_SEARCH = "Doing {query_type} search"
 CARBONBLACK_FETCHING_WATCHLIST_INFO = "Fetching watchlist info"
 CARBONBLACK_USING_BASE_URL = "Using base url: {base_url}"
 CARBONBLACK_RUNNING_QUERY = "Running query"
-CARBONBLACK_DISPLAYING_RESULTS_TOTAL = "Displaying {displaying} '{query_type}' results of total {total}"
+CARBONBLACK_DISPLAYING_RESULTS_TOTAL = (
+    "Displaying {displaying} '{query_type}' results of total {total}"
+)
 
 CARBONBLACK_QUERY_TYPE_ALERT = "alert"
 CARBONBLACK_QUERY_TYPE_BINARY = "binary"
 CARBONBLACK_QUERY_TYPE_PROCESS = "process"
 
-VALID_QUERY_TYPE = [CARBONBLACK_QUERY_TYPE_ALERT, CARBONBLACK_QUERY_TYPE_BINARY, CARBONBLACK_QUERY_TYPE_PROCESS]
+VALID_QUERY_TYPE = [
+    CARBONBLACK_QUERY_TYPE_ALERT,
+    CARBONBLACK_QUERY_TYPE_BINARY,
+    CARBONBLACK_QUERY_TYPE_PROCESS,
+]
 
 CARBONBLACK_ALERT_STATUS_RESOLVED = "Resolved"
 CARBONBLACK_ALERT_STATUS_FALSE_POSITIVE = "False Positive"
@@ -85,14 +101,18 @@ VALID_ALERT_STATUS = [
 
 CARBONBLACK_SLEEP_SECS = 5
 CARBONBLACK_COMMAND_FAILED = "Command {command} failed with code: {code}, desc: {desc}"
-CARBONBLACK_ERROR_POLL_TIMEOUT = "Could not get a connection to a live active session on the endpoint after {max_tries} polls."
-CARBONBLACK_ERROR_MULTI_ENDPOINTS = (
-    "{num_endpoints} endpoints matched (see results for a list). Please specify an IP/Host Name that uniquely identifies an online endpoint."
+CARBONBLACK_ERROR_POLL_TIMEOUT = (
+    "Could not get a connection to a live active session on the endpoint after {max_tries} polls."
 )
+CARBONBLACK_ERROR_MULTI_ENDPOINTS = "{num_endpoints} endpoints matched (see results for a list). Please specify an IP/Host Name that uniquely identifies an online endpoint."
 CARBONBLACK_ERROR_FILE_EXISTS = "File id for sensor already exists. "
 CARBONBLACK_ERROR_INVALID_PATH = "Windows cannot find specified path"
-CARBONBLACK_ERROR_INVALID_DEST_FILE = "Please check if the destination filename already exists at the specified path"
-CARBONBLACK_ERROR_INVALID_INTEGER_VALUE = 'Please provide a valid {msg} integer value in the "{param}"'
+CARBONBLACK_ERROR_INVALID_DEST_FILE = (
+    "Please check if the destination filename already exists at the specified path"
+)
+CARBONBLACK_ERROR_INVALID_INTEGER_VALUE = (
+    'Please provide a valid {msg} integer value in the "{param}"'
+)
 MAX_POLL_TRIES = 10
 MAX_PAGINATION_PAGES = 1000
 MAX_PAGINATION_RESULTS = 10000
@@ -105,8 +125,16 @@ CARBONBLACK_ERROR_PAGINATION_LIMIT = "Alert pagination exceeded the safe page li
 CARBONBLACK_FINISHED_PROCESSING = "Finished Processing {0:.0%}"
 
 CARBONBLACK_ERROR_CODE_MSG = "Error code unavailable"
-CARBONBLACK_ERROR_MSG = "Unknown error occurred. Please check the asset configuration and|or action parameters."
-CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG = "Error occurred while connecting to the Carbon Black Response server."
-CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG += " Please check the asset configuration and|or the action parameters."
-CARBONBLACK_ERROR_UPDATE_ALERTS_PARAM_IDS = "Either 'query' or 'alert_ids' parameters are required for this action."
+CARBONBLACK_ERROR_MSG = (
+    "Unknown error occurred. Please check the asset configuration and|or action parameters."
+)
+CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG = (
+    "Error occurred while connecting to the Carbon Black Response server."
+)
+CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG += (
+    " Please check the asset configuration and|or the action parameters."
+)
+CARBONBLACK_ERROR_UPDATE_ALERTS_PARAM_IDS = (
+    "Either 'query' or 'alert_ids' parameters are required for this action."
+)
 CARBONBLACK_GROUP_ID_MSG = "Group ID unavailable"

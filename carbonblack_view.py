@@ -24,7 +24,16 @@ def fill_table(query_type, table, data, result):
 
     # The Headers
     if query_type == consts.CARBONBLACK_QUERY_TYPE_BINARY:
-        table["headers"] = ["MD5", "Endpoints", "Signed", "Company Name", "Product Name", "Is Executable", "File Length", "Filenames"]
+        table["headers"] = [
+            "MD5",
+            "Endpoints",
+            "Signed",
+            "Company Name",
+            "Product Name",
+            "Is Executable",
+            "File Length",
+            "Filenames",
+        ]
     elif query_type == consts.CARBONBLACK_QUERY_TYPE_ALERT:
         table["headers"] = [
             "Username",
@@ -63,7 +72,9 @@ def fill_table(query_type, table, data, result):
         # Append the various columns in the row
         if query_type == consts.CARBONBLACK_QUERY_TYPE_BINARY:
             # MD5
-            new_row.append({"value": data_row["md5"], "contains": ["md5"], "id": result.id, "offset": i})
+            new_row.append(
+                {"value": data_row["md5"], "contains": ["md5"], "id": result.id, "offset": i}
+            )
             # Endpoints
             new_row.append({"value": "\n".join(data_row["endpoint"])})
             # Signed
@@ -103,7 +114,14 @@ def fill_table(query_type, table, data, result):
 
         else:
             # Process Name
-            new_row.append({"value": data_row["process_name"], "contains": ["process name"], "id": result.id, "offset": i})
+            new_row.append(
+                {
+                    "value": data_row["process_name"],
+                    "contains": ["process name"],
+                    "id": result.id,
+                    "offset": i,
+                }
+            )
             # Process Path
             new_row.append({"value": data_row["path"], "contains": ["file path"]})
             # MD5
@@ -217,9 +235,13 @@ def get_file_detail_ctx(result):
 
     if endpoints:
         try:
-            data["file_details"]["endpoint"] = [dict(zip(("host", "sensor"), x.split("|"))) for x in endpoints]
+            data["file_details"]["endpoint"] = [
+                dict(zip(("host", "sensor"), x.split("|"))) for x in endpoints
+            ]
         except:
-            data["file_details"]["endpoint"] = [dict(list(zip(("host", "sensor"), x.split("|")))) for x in endpoints]
+            data["file_details"]["endpoint"] = [
+                dict(list(zip(("host", "sensor"), x.split("|")))) for x in endpoints
+            ]
 
     summary = result.get_summary()
 
