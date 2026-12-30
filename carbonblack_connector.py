@@ -41,7 +41,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 from phantom.vault import Vault
 
-from carbonblack_consts import *
+import carbonblack_consts as consts
 
 
 class PaginationLimitError(Exception):
@@ -113,8 +113,8 @@ class CarbonblackConnector(BaseConnector):
             )
 
         # Base URL
-        self._base_url = config[CARBONBLACK_JSON_DEVICE_URL].rstrip("/")
-        self._api_token = config[CARBONBLACK_JSON_API_TOKEN]
+        self._base_url = config[consts.CARBONBLACK_JSON_DEVICE_URL].rstrip("/")
+        self._api_token = config[consts.CARBONBLACK_JSON_API_TOKEN]
         self._headers = {"X-Auth-Token": self._api_token, "Content-Type": "application/json"}
         self._rest_uri = f"{self._base_url}/api"
 
@@ -126,8 +126,8 @@ class CarbonblackConnector(BaseConnector):
         :return: error message
         """
 
-        error_msg = CARBONBLACK_ERROR_MSG
-        error_code = CARBONBLACK_ERROR_CODE_MSG
+        error_msg = consts.CARBONBLACK_ERROR_MSG
+        error_code = consts.CARBONBLACK_ERROR_CODE_MSG
         try:
             if hasattr(e, "args"):
                 if len(e.args) > 1:
@@ -136,15 +136,15 @@ class CarbonblackConnector(BaseConnector):
                 elif len(e.args) == 1:
                     error_msg = e.args[0]
         except:
-            error_code = CARBONBLACK_ERROR_CODE_MSG
-            error_msg = CARBONBLACK_ERROR_MSG
+            error_code = consts.CARBONBLACK_ERROR_CODE_MSG
+            error_msg = consts.CARBONBLACK_ERROR_MSG
 
         try:
             error_msg = self._handle_py_ver_compat_for_input_str(error_msg)
         except TypeError:
-            error_msg = CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG
+            error_msg = consts.CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG
         except:
-            error_msg = CARBONBLACK_ERROR_MSG
+            error_msg = consts.CARBONBLACK_ERROR_MSG
 
         return f"Error Code: {error_code}. Error Message: {error_msg}"
 
@@ -172,25 +172,27 @@ class CarbonblackConnector(BaseConnector):
                 if not float(parameter).is_integer():
                     return action_result.set_status(
                         phantom.APP_ERROR,
-                        CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(msg="", param=key),
+                        consts.CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(msg="", param=key),
                     ), None
 
                 parameter = int(parameter)
             except:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(msg="", param=key),
+                    consts.CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(msg="", param=key),
                 ), None
 
             if parameter < 0:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(msg="non-negative", param=key),
+                    consts.CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(
+                        msg="non-negative", param=key
+                    ),
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(
+                    consts.CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(
                         msg="non-zero positive", param=key
                     ),
                 ), None
@@ -223,14 +225,14 @@ class CarbonblackConnector(BaseConnector):
 
         remaining_seconds = deadline - time.monotonic()
         if remaining_seconds <= 0:
-            raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
 
         previous_handler = signal.getsignal(signal.SIGALRM)
         previous_timer = signal.getitimer(signal.ITIMER_REAL)
         started_at = time.monotonic()
 
         def _raise_timeout(_signum, _frame):
-            raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
 
         signal.signal(signal.SIGALRM, _raise_timeout)
         signal.setitimer(signal.ITIMER_REAL, remaining_seconds)
@@ -248,30 +250,30 @@ class CarbonblackConnector(BaseConnector):
     def _read_bounded_response(self, response, max_response_bytes, deadline):
         content_encoding = response.headers.get("Content-Encoding", "identity").strip().casefold()
         if content_encoding not in {"", "identity"}:
-            raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
 
         content_length = response.headers.get("Content-Length")
         if content_length:
             try:
                 if int(content_length) > max_response_bytes:
-                    raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+                    raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
             except ValueError as e:
                 self.debug_print(f"Ignoring invalid Content-Length header: {e}")
 
         read_chunk = getattr(getattr(response, "raw", None), "read1", None)
         if not callable(read_chunk):
-            raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
 
         response_body = bytearray()
         while True:
             if deadline is not None and time.monotonic() >= deadline:
-                raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+                raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
             chunk = read_chunk(64 * 1024, decode_content=False)
             if not chunk:
                 break
             response_body.extend(chunk)
             if len(response_body) > max_response_bytes:
-                raise PaginationLimitError(CARBONBLACK_ERROR_PAGINATION_LIMIT)
+                raise PaginationLimitError(consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
 
         self._last_response_size = len(response_body)
         response._content = bytes(response_body)
@@ -330,12 +332,14 @@ class CarbonblackConnector(BaseConnector):
             remaining_seconds = deadline - time.monotonic()
             if remaining_seconds <= 0:
                 return (
-                    action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_PAGINATION_LIMIT),
+                    action_result.set_status(
+                        phantom.APP_ERROR, consts.CARBONBLACK_ERROR_PAGINATION_LIMIT
+                    ),
                     None,
                 )
             timeout = (
-                min(PAGINATION_CONNECT_TIMEOUT_SECONDS, remaining_seconds),
-                min(PAGINATION_READ_TIMEOUT_SECONDS, remaining_seconds),
+                min(consts.PAGINATION_CONNECT_TIMEOUT_SECONDS, remaining_seconds),
+                min(consts.PAGINATION_READ_TIMEOUT_SECONDS, remaining_seconds),
             )
 
         self._last_response_size = 0
@@ -359,7 +363,9 @@ class CarbonblackConnector(BaseConnector):
                         raise
         except PaginationLimitError:
             return (
-                action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_PAGINATION_LIMIT),
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.CARBONBLACK_ERROR_PAGINATION_LIMIT
+                ),
                 None,
             )
         except Exception as e:
@@ -429,7 +435,7 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        action_result.update_summary({CARBONBLACK_JSON_TOTAL_ENDPOINTS: 0})
+        action_result.update_summary({consts.CARBONBLACK_JSON_TOTAL_ENDPOINTS: 0})
 
         if not sensors:
             return action_result.set_status(phantom.APP_SUCCESS)
@@ -437,7 +443,7 @@ class CarbonblackConnector(BaseConnector):
         if type(sensors) != list:
             sensors = [sensors]
 
-        action_result.update_summary({CARBONBLACK_JSON_TOTAL_ENDPOINTS: len(sensors)})
+        action_result.update_summary({consts.CARBONBLACK_JSON_TOTAL_ENDPOINTS: len(sensors)})
 
         for sensor in sensors:
             action_result.add_data(sensor)
@@ -456,7 +462,7 @@ class CarbonblackConnector(BaseConnector):
                     continue
                 ips.append(ip)
 
-            sensor[CARBONBLACK_JSON_IPS] = ",".join(ips)
+            sensor[consts.CARBONBLACK_JSON_IPS] = ",".join(ips)
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -500,7 +506,7 @@ class CarbonblackConnector(BaseConnector):
         total_processes_to_process = len(process_list)
         printed_message = ""
         for i, process in enumerate(process_list):
-            curr_message = CARBONBLACK_FINISHED_PROCESSING.format(
+            curr_message = consts.CARBONBLACK_FINISHED_PROCESSING.format(
                 float(i) / float(total_processes_to_process)
             )
 
@@ -652,21 +658,13 @@ class CarbonblackConnector(BaseConnector):
         tries = 0
         url = f"/v1/cblr/session/{session_id}"
 
-        while (status != "active") and (tries <= MAX_POLL_TRIES):
-            try:
-                self.send_progress(
-                    "Getting session id for sensor: {} {}".format(
-                        sensor_id, ".".join(["" for x in xrange(tries + 1)])
-                    )
+        while (status != "active") and (tries <= consts.MAX_POLL_TRIES):
+            self.send_progress(
+                "Getting session id for sensor: {} {}".format(
+                    sensor_id, ".".join(["" for x in range(tries + 1)])
                 )
-            except NameError:
-                # Python 3, xrange renamed to range
-                self.send_progress(
-                    "Getting session id for sensor: {} {}".format(
-                        sensor_id, ".".join(["" for x in range(tries + 1)])
-                    )
-                )
-            time.sleep(CARBONBLACK_SLEEP_SECS)
+            )
+            time.sleep(consts.CARBONBLACK_SLEEP_SECS)
 
             # try to get the status of the live session
             ret_val, resp = self._make_rest_call(url, action_result)
@@ -693,7 +691,7 @@ class CarbonblackConnector(BaseConnector):
             return (
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    CARBONBLACK_ERROR_POLL_TIMEOUT.format(max_tries=MAX_POLL_TRIES),
+                    consts.CARBONBLACK_ERROR_POLL_TIMEOUT.format(max_tries=consts.MAX_POLL_TRIES),
                 ),
                 None,
             )
@@ -736,17 +734,17 @@ class CarbonblackConnector(BaseConnector):
         result_code = resp.get("result_code")
 
         if result_code != 0:
-            msg = CARBONBLACK_COMMAND_FAILED.format(
+            msg = consts.CARBONBLACK_COMMAND_FAILED.format(
                 command=command,
                 code=resp.get("result_code", "Not Specified"),
                 desc=resp.get("result_desc", "Not Specified"),
             )
             if result_code == 2147942480:
-                msg = f"{CARBONBLACK_ERROR_FILE_EXISTS}{msg}"
+                msg = f"{consts.CARBONBLACK_ERROR_FILE_EXISTS}{msg}"
             elif result_code == 2147942403:
-                msg = f"{CARBONBLACK_ERROR_INVALID_PATH} {msg}"
+                msg = f"{consts.CARBONBLACK_ERROR_INVALID_PATH} {msg}"
             elif result_code == 2147942417:
-                msg = f"{CARBONBLACK_ERROR_INVALID_DEST_FILE} {msg}"
+                msg = f"{consts.CARBONBLACK_ERROR_INVALID_DEST_FILE} {msg}"
             return (action_result.set_status(phantom.APP_ERROR, msg), resp)
 
         return (phantom.APP_SUCCESS, resp)
@@ -826,12 +824,12 @@ class CarbonblackConnector(BaseConnector):
 
     def _terminate_process(self, param):
         ip_hostname = param.get(phantom.APP_JSON_IP_HOSTNAME)
-        sensor_id = param.get(CARBONBLACK_JSON_SENSOR_ID)
+        sensor_id = param.get(consts.CARBONBLACK_JSON_SENSOR_ID)
 
         action_result = self.add_action_result(ActionResult(param))
 
         ret_val, pid = self._validate_integer(
-            self, param.get(CARBONBLACK_JSON_PID), CARBONBLACK_JSON_PID, True
+            self, param.get(consts.CARBONBLACK_JSON_PID), consts.CARBONBLACK_JSON_PID, True
         )
         if phantom.is_fail(ret_val):
             return action_result.set_status(phantom.APP_ERROR, self.get_status_message())
@@ -839,12 +837,12 @@ class CarbonblackConnector(BaseConnector):
         if not ip_hostname and sensor_id is None:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
+                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {consts.CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
             )
 
         if sensor_id is not None:
             ret_val, sensor_id = self._validate_integer(
-                action_result, sensor_id, CARBONBLACK_JSON_SENSOR_ID, True
+                action_result, sensor_id, consts.CARBONBLACK_JSON_SENSOR_ID, True
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -863,7 +861,7 @@ class CarbonblackConnector(BaseConnector):
 
         if not systems:
             return action_result.set_status(
-                phantom.APP_ERROR, CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
             )
 
         systems = [x for x in systems if x.get("status", "Offline") == "Online"]
@@ -878,7 +876,8 @@ class CarbonblackConnector(BaseConnector):
 
             systems_error = f"{systems_error}</ul>"
             return action_result.set_status(
-                phantom.APP_ERROR, CARBONBLACK_MSG_MORE_THAN_ONE.format(systems_error=systems_error)
+                phantom.APP_ERROR,
+                consts.CARBONBLACK_MSG_MORE_THAN_ONE.format(systems_error=systems_error),
             )
 
         system = systems[0]
@@ -889,7 +888,7 @@ class CarbonblackConnector(BaseConnector):
 
     def _list_processes(self, param):
         ip_hostname = param.get(phantom.APP_JSON_IP_HOSTNAME)
-        sensor_id = param.get(CARBONBLACK_JSON_SENSOR_ID)
+        sensor_id = param.get(consts.CARBONBLACK_JSON_SENSOR_ID)
 
         action_result = ActionResult(param)
 
@@ -897,13 +896,13 @@ class CarbonblackConnector(BaseConnector):
             self.add_action_result(action_result)
             return action_result.set_status(
                 phantom.APP_ERROR,
-                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
+                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {consts.CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
             )
 
         if sensor_id is not None:
             self.add_action_result(action_result)
             ret_val, sensor_id = self._validate_integer(
-                action_result, sensor_id, CARBONBLACK_JSON_SENSOR_ID, True
+                action_result, sensor_id, consts.CARBONBLACK_JSON_SENSOR_ID, True
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -924,7 +923,7 @@ class CarbonblackConnector(BaseConnector):
         if not systems:
             self.add_action_result(action_result)
             return action_result.set_status(
-                phantom.APP_ERROR, CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
             )
 
         for system in systems:
@@ -1030,7 +1029,7 @@ class CarbonblackConnector(BaseConnector):
             metadata={"contains": contains},
         )
         curr_data = action_result.get_data()[0]
-        curr_data[CARBONBLACK_JSON_FILE_DETAILS] = file_summary
+        curr_data[consts.CARBONBLACK_JSON_FILE_DETAILS] = file_summary
 
         if success:
             curr_data[phantom.APP_JSON_VAULT_ID] = vault_id
@@ -1124,7 +1123,7 @@ class CarbonblackConnector(BaseConnector):
             metadata={"contains": contains},
         )
         curr_data = action_result.add_data({})
-        curr_data[CARBONBLACK_JSON_FILE_DETAILS] = file_summary
+        curr_data[consts.CARBONBLACK_JSON_FILE_DETAILS] = file_summary
 
         if success:
             curr_data[phantom.APP_JSON_VAULT_ID] = vault_id
@@ -1134,7 +1133,7 @@ class CarbonblackConnector(BaseConnector):
             if contains:
                 summary.update({"file_type": ",".join(contains)})
             summary.update(
-                {CARBONBLACK_JSON_FILE_CB_URL: f"{self._base_url}/#/binary/{sample_hash}"}
+                {consts.CARBONBLACK_JSON_FILE_CB_URL: f"{self._base_url}/#/binary/{sample_hash}"}
             )
             action_result.update_summary(summary)
             action_result.set_status(phantom.APP_SUCCESS)
@@ -1151,7 +1150,10 @@ class CarbonblackConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, sensor_id = self._validate_integer(
-            action_result, param.get(CARBONBLACK_JSON_SENSOR_ID), CARBONBLACK_JSON_SENSOR_ID, True
+            action_result,
+            param.get(consts.CARBONBLACK_JSON_SENSOR_ID),
+            consts.CARBONBLACK_JSON_SENSOR_ID,
+            True,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1193,7 +1195,10 @@ class CarbonblackConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, sensor_id = self._validate_integer(
-            action_result, param.get(CARBONBLACK_JSON_SENSOR_ID), CARBONBLACK_JSON_SENSOR_ID, True
+            action_result,
+            param.get(consts.CARBONBLACK_JSON_SENSOR_ID),
+            consts.CARBONBLACK_JSON_SENSOR_ID,
+            True,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1235,7 +1240,10 @@ class CarbonblackConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         ret_val, sensor_id = self._validate_integer(
-            action_result, param.get(CARBONBLACK_JSON_SENSOR_ID), CARBONBLACK_JSON_SENSOR_ID, True
+            action_result,
+            param.get(consts.CARBONBLACK_JSON_SENSOR_ID),
+            consts.CARBONBLACK_JSON_SENSOR_ID,
+            True,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1272,10 +1280,13 @@ class CarbonblackConnector(BaseConnector):
     def _put_file(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        vault_id = param[CARBONBLACK_JSON_VAULT_ID]
-        destination = param[CARBONBLACK_JSON_DESTINATION_PATH]
+        vault_id = param[consts.CARBONBLACK_JSON_VAULT_ID]
+        destination = param[consts.CARBONBLACK_JSON_DESTINATION_PATH]
         ret_val, sensor_id = self._validate_integer(
-            action_result, param.get(CARBONBLACK_JSON_SENSOR_ID), CARBONBLACK_JSON_SENSOR_ID, True
+            action_result,
+            param.get(consts.CARBONBLACK_JSON_SENSOR_ID),
+            consts.CARBONBLACK_JSON_SENSOR_ID,
+            True,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1337,7 +1348,7 @@ class CarbonblackConnector(BaseConnector):
     def _get_file(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        sample_hash = param.get(CARBONBLACK_JSON_HASH)
+        sample_hash = param.get(consts.CARBONBLACK_JSON_HASH)
 
         if sample_hash:
             self.save_progress("Querying Carbon Black Response for hash")
@@ -1347,14 +1358,16 @@ class CarbonblackConnector(BaseConnector):
                 url,
                 action_result,
                 parse_response_json=False,
-                additional_succ_codes={404: CARBONBLACK_MSG_FILE_NOT_FOUND},
+                additional_succ_codes={404: consts.CARBONBLACK_MSG_FILE_NOT_FOUND},
             )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
-            if response == CARBONBLACK_MSG_FILE_NOT_FOUND:
-                return action_result.set_status(phantom.APP_ERROR, CARBONBLACK_MSG_FILE_NOT_FOUND)
+            if response == consts.CARBONBLACK_MSG_FILE_NOT_FOUND:
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.CARBONBLACK_MSG_FILE_NOT_FOUND
+                )
 
             return self._save_file_to_vault(action_result, response, sample_hash)
         else:
@@ -1376,8 +1389,8 @@ class CarbonblackConnector(BaseConnector):
 
             ret_val, sensor_id = self._validate_integer(
                 action_result,
-                param.get(CARBONBLACK_JSON_SENSOR_ID),
-                CARBONBLACK_JSON_SENSOR_ID,
+                param.get(consts.CARBONBLACK_JSON_SENSOR_ID),
+                consts.CARBONBLACK_JSON_SENSOR_ID,
                 True,
             )
             if phantom.is_fail(ret_val):
@@ -1486,33 +1499,37 @@ class CarbonblackConnector(BaseConnector):
     def _get_file_info(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        sample_hash = param[CARBONBLACK_JSON_HASH]
+        sample_hash = param[consts.CARBONBLACK_JSON_HASH]
 
         # now try to get info about the file from CarbonBlack
         ret_val, file_summary = self._get_file_summary(
-            sample_hash, action_result, additional_succ_codes={404: CARBONBLACK_MSG_FILE_NOT_FOUND}
+            sample_hash,
+            action_result,
+            additional_succ_codes={404: consts.CARBONBLACK_MSG_FILE_NOT_FOUND},
         )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        if file_summary == CARBONBLACK_MSG_FILE_NOT_FOUND:
-            return action_result.set_status(phantom.APP_ERROR, CARBONBLACK_MSG_FILE_NOT_FOUND)
+        if file_summary == consts.CARBONBLACK_MSG_FILE_NOT_FOUND:
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.CARBONBLACK_MSG_FILE_NOT_FOUND
+            )
 
         curr_data = action_result.add_data({})
-        curr_data[CARBONBLACK_JSON_FILE_DETAILS] = file_summary
+        curr_data[consts.CARBONBLACK_JSON_FILE_DETAILS] = file_summary
 
         summary = {
             "name": file_summary.get("original_filename"),
             "os_type": file_summary.get("os_type"),
             "architecture": "64 bit" if file_summary.get("is_64bit", False) else "32 bit",
             "size": file_summary.get("orig_mod_len"),
-            CARBONBLACK_JSON_FILE_CB_URL: f"{self._base_url}/#/binary/{sample_hash}",
+            consts.CARBONBLACK_JSON_FILE_CB_URL: f"{self._base_url}/#/binary/{sample_hash}",
         }
 
         action_result.update_summary(summary)
 
-        download = param.get(CARBONBLACK_JSON_DOWNLOAD, False)
+        download = param.get(consts.CARBONBLACK_JSON_DOWNLOAD, False)
 
         if not download:
             return action_result.set_status(phantom.APP_SUCCESS)
@@ -1545,7 +1562,7 @@ class CarbonblackConnector(BaseConnector):
         if sensor.get("group_id"):
             updated_sensor["group_id"] = sensor["group_id"]
         else:
-            self.debug_print(CARBONBLACK_GROUP_ID_MSG)
+            self.debug_print(consts.CARBONBLACK_GROUP_ID_MSG)
 
         ret_val, _body = self._make_rest_call(
             f"/v1/sensor/{sensor_id}",
@@ -1558,7 +1575,7 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        return action_result.set_status(phantom.APP_SUCCESS, CARBONBLACK_SUCC_SYNC_EVENTS)
+        return action_result.set_status(phantom.APP_SUCCESS, consts.CARBONBLACK_SUCC_SYNC_EVENTS)
 
     def _is_valid_integer(self, input_value):
         try:
@@ -1575,23 +1592,23 @@ class CarbonblackConnector(BaseConnector):
         """
 
         ip_hostname = param.get(phantom.APP_JSON_IP_HOSTNAME)
-        sensor_id = param.get(CARBONBLACK_JSON_SENSOR_ID)
+        sensor_id = param.get(consts.CARBONBLACK_JSON_SENSOR_ID)
 
         if not ip_hostname and sensor_id is None:
             action_result = self.add_action_result(ActionResult(param))
             return action_result.set_status(
                 phantom.APP_ERROR,
-                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
+                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {consts.CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
             )
 
         if sensor_id is not None:
             # set the param to _only_ contain the sensor_id, since that's the only one we are using
             action_result = self.add_action_result(
-                ActionResult({CARBONBLACK_JSON_SENSOR_ID: sensor_id})
+                ActionResult({consts.CARBONBLACK_JSON_SENSOR_ID: sensor_id})
             )
 
             ret_val, sensor_id = self._validate_integer(
-                action_result, sensor_id, CARBONBLACK_JSON_SENSOR_ID, True
+                action_result, sensor_id, consts.CARBONBLACK_JSON_SENSOR_ID, True
             )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -1614,7 +1631,7 @@ class CarbonblackConnector(BaseConnector):
         if not systems:
             self.add_action_result(sys_info_ar)
             return sys_info_ar.set_status(
-                phantom.APP_ERROR, CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
             )
 
         for system in systems:
@@ -1633,7 +1650,10 @@ class CarbonblackConnector(BaseConnector):
 
         ip_hostname = param.get(phantom.APP_JSON_IP_HOSTNAME)
         ret_val, sensor_id = self._validate_integer(
-            action_result, param.get(CARBONBLACK_JSON_SENSOR_ID), CARBONBLACK_JSON_SENSOR_ID, True
+            action_result,
+            param.get(consts.CARBONBLACK_JSON_SENSOR_ID),
+            consts.CARBONBLACK_JSON_SENSOR_ID,
+            True,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1641,7 +1661,7 @@ class CarbonblackConnector(BaseConnector):
         if not ip_hostname and sensor_id is None:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
+                f"Neither {phantom.APP_JSON_IP_HOSTNAME} nor {consts.CARBONBLACK_JSON_SENSOR_ID} specified. Please specify at-least one of them",
             )
 
         ret_val = self._get_system_info_from_cb(ip_hostname, action_result, sensor_id)
@@ -1654,7 +1674,7 @@ class CarbonblackConnector(BaseConnector):
 
         if not systems:
             return action_result.set_status(
-                phantom.APP_ERROR, CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
             )
 
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -1665,7 +1685,7 @@ class CarbonblackConnector(BaseConnector):
         ip_hostname = param[phantom.APP_JSON_IP_HOSTNAME]
 
         ret_val, response = self._set_isolate_state(
-            ip_hostname, action_result, True, param.get(CARBONBLACK_JSON_SENSOR_ID)
+            ip_hostname, action_result, True, param.get(consts.CARBONBLACK_JSON_SENSOR_ID)
         )
 
         if phantom.is_fail(ret_val):
@@ -1682,7 +1702,7 @@ class CarbonblackConnector(BaseConnector):
         ip_hostname = param[phantom.APP_JSON_IP_HOSTNAME]
 
         ret_val, response = self._set_isolate_state(
-            ip_hostname, action_result, False, param.get(CARBONBLACK_JSON_SENSOR_ID)
+            ip_hostname, action_result, False, param.get(consts.CARBONBLACK_JSON_SENSOR_ID)
         )
 
         if phantom.is_fail(ret_val):
@@ -1704,7 +1724,7 @@ class CarbonblackConnector(BaseConnector):
 
         if sensor_id is not None:
             ret_val, sensor_id = self._validate_integer(
-                action_result, sensor_id, CARBONBLACK_JSON_SENSOR_ID
+                action_result, sensor_id, consts.CARBONBLACK_JSON_SENSOR_ID
             )
             if phantom.is_fail(ret_val):
                 return (action_result.get_status(), None)
@@ -1767,7 +1787,7 @@ class CarbonblackConnector(BaseConnector):
             return (
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    CARBONBLACK_ERROR_MULTI_ENDPOINTS.format(num_endpoints=num_endpoints),
+                    consts.CARBONBLACK_ERROR_MULTI_ENDPOINTS.format(num_endpoints=num_endpoints),
                 ),
                 None,
             )
@@ -1800,7 +1820,7 @@ class CarbonblackConnector(BaseConnector):
         if data.get("group_id"):
             updated_data["group_id"] = data["group_id"]
         else:
-            self.debug_print(CARBONBLACK_GROUP_ID_MSG)
+            self.debug_print(consts.CARBONBLACK_GROUP_ID_MSG)
 
         # make a rest call to set the endpoint state
         ret_val, _response = self._make_rest_call(
@@ -1817,7 +1837,7 @@ class CarbonblackConnector(BaseConnector):
             return (action_result.get_status(), None)
 
         updated_sensor = None
-        for _ in range(MAX_POLL_TRIES):
+        for _ in range(consts.MAX_POLL_TRIES):
             ret_val, updated_sensor = self._make_rest_call(
                 f"/v1/sensor/{endpoint_id}", action_result
             )
@@ -1862,7 +1882,7 @@ class CarbonblackConnector(BaseConnector):
                     **applied_states,
                 }
                 return (phantom.APP_SUCCESS, confirmation)
-            time.sleep(CARBONBLACK_SLEEP_SECS)
+            time.sleep(consts.CARBONBLACK_SLEEP_SECS)
 
         return (
             action_result.set_status(
@@ -1874,7 +1894,7 @@ class CarbonblackConnector(BaseConnector):
     def _unblock_hash(self, param):
         action_result = self.add_action_result(ActionResult(param))
 
-        unblock_hash = param[CARBONBLACK_JSON_HASH]
+        unblock_hash = param[consts.CARBONBLACK_JSON_HASH]
 
         url = f"/v1/banning/blacklist/{unblock_hash}"
 
@@ -1898,7 +1918,9 @@ class CarbonblackConnector(BaseConnector):
 
         return action_result.set_status(
             phantom.APP_SUCCESS,
-            CARBONBLACK_SUCC_UNBLOCK if (not response or type(response) != str) else response,
+            consts.CARBONBLACK_SUCC_UNBLOCK
+            if (not response or type(response) != str)
+            else response,
         )
 
     def _get_license(self, param):
@@ -1924,7 +1946,7 @@ class CarbonblackConnector(BaseConnector):
     def _block_hash(self, param):
         action_result = self.add_action_result(ActionResult(param))
 
-        block_hash = param[CARBONBLACK_JSON_HASH]
+        block_hash = param[consts.CARBONBLACK_JSON_HASH]
 
         data = {
             "md5hash": block_hash,
@@ -1935,7 +1957,7 @@ class CarbonblackConnector(BaseConnector):
             "enabled": True,
         }
 
-        comment = param.get(CARBONBLACK_JSON_COMMENT)
+        comment = param.get(consts.CARBONBLACK_JSON_COMMENT)
 
         if comment:
             data.update({"text": comment})
@@ -1962,7 +1984,7 @@ class CarbonblackConnector(BaseConnector):
 
         return action_result.set_status(
             phantom.APP_SUCCESS,
-            CARBONBLACK_SUCC_BLOCK if (not response or type(response) != str) else response,
+            consts.CARBONBLACK_SUCC_BLOCK if (not response or type(response) != str) else response,
         )
 
     def _add_sensor_info_to_result(self, sensors, action_result):
@@ -1983,7 +2005,7 @@ class CarbonblackConnector(BaseConnector):
                     continue
                 ips.append(ip)
 
-            sensor[CARBONBLACK_JSON_IPS] = ",".join(ips)
+            sensor[consts.CARBONBLACK_JSON_IPS] = ",".join(ips)
 
     def _list_endpoints(self, param):
         action_result = self.add_action_result(ActionResult(param))
@@ -1995,7 +2017,7 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        action_result.set_summary({CARBONBLACK_JSON_TOTAL_ENDPOINTS: len(sensors)})
+        action_result.set_summary({consts.CARBONBLACK_JSON_TOTAL_ENDPOINTS: len(sensors)})
 
         if not sensors:
             return action_result.set_status(phantom.APP_SUCCESS)
@@ -2027,7 +2049,7 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        action_result.set_summary({CARBONBLACK_JSON_TOTAL_WATCHLISTS: len(watchlists)})
+        action_result.set_summary({consts.CARBONBLACK_JSON_TOTAL_WATCHLISTS: len(watchlists)})
 
         for watchlist in watchlists:
             try:
@@ -2035,9 +2057,9 @@ class CarbonblackConnector(BaseConnector):
                     watchlist["search_query"][2:].replace("cb.urlver=1&", "")
                 )
                 watchlist["query_type"] = (
-                    CARBONBLACK_QUERY_TYPE_BINARY
+                    consts.CARBONBLACK_QUERY_TYPE_BINARY
                     if watchlist["index_type"] == "modules"
-                    else CARBONBLACK_QUERY_TYPE_PROCESS
+                    else consts.CARBONBLACK_QUERY_TYPE_PROCESS
                 )
             except:
                 pass
@@ -2048,39 +2070,43 @@ class CarbonblackConnector(BaseConnector):
     def _run_query(self, param):
         action_result = self.add_action_result(ActionResult(param))
 
-        query_type = param[CARBONBLACK_JSON_QUERY_TYPE]
+        query_type = param[consts.CARBONBLACK_JSON_QUERY_TYPE]
 
-        if query_type not in VALID_QUERY_TYPE:
+        if query_type not in consts.VALID_QUERY_TYPE:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                CARBONBLACK_ERROR_INVALID_QUERY_TYPE.format(types=", ".join(VALID_QUERY_TYPE)),
+                consts.CARBONBLACK_ERROR_INVALID_QUERY_TYPE.format(
+                    types=", ".join(consts.VALID_QUERY_TYPE)
+                ),
             )
 
-        query = param[CARBONBLACK_JSON_QUERY]
+        query = param[consts.CARBONBLACK_JSON_QUERY]
 
         ret_val, start, rows = self._parse_range(param, action_result)
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.save_progress(CARBONBLACK_RUNNING_QUERY)
+        self.save_progress(consts.CARBONBLACK_RUNNING_QUERY)
 
         ret_val, search_results = self._search(
             query_type, action_result, query, start=start, rows=rows
         )
 
         if phantom.is_fail(ret_val):
-            return action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_PROCESS_SEARCH)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_PROCESS_SEARCH
+            )
 
         action_result.add_data(search_results)
 
         action_result.set_summary(
-            {CARBONBLACK_JSON_NUM_RESULTS: len(search_results.get("results", []))}
+            {consts.CARBONBLACK_JSON_NUM_RESULTS: len(search_results.get("results", []))}
         )
 
         return action_result.set_status(
             phantom.APP_SUCCESS,
-            CARBONBLACK_DISPLAYING_RESULTS_TOTAL.format(
+            consts.CARBONBLACK_DISPLAYING_RESULTS_TOTAL.format(
                 displaying=len(search_results.get("results", [])),
                 query_type=query_type,
                 total=search_results.get("total_results", "Unknown"),
@@ -2114,12 +2140,14 @@ class CarbonblackConnector(BaseConnector):
 
         requested_status = param["requested_status"]
 
-        if requested_status in VALID_ALERT_STATUS:
+        if requested_status in consts.VALID_ALERT_STATUS:
             update_data["requested_status"] = requested_status
         else:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                CARBONBLACK_ERROR_INVALID_ALERT_STATUS.format(status=", ".join(VALID_ALERT_STATUS)),
+                consts.CARBONBLACK_ERROR_INVALID_ALERT_STATUS.format(
+                    status=", ".join(consts.VALID_ALERT_STATUS)
+                ),
             )
 
         set_ignored = param.get("set_ignored")
@@ -2133,7 +2161,7 @@ class CarbonblackConnector(BaseConnector):
         # query or alert_ids are required, but not both
         if (not query and not alert_ids) or (query and alert_ids):
             return action_result.set_status(
-                phantom.APP_ERROR, CARBONBLACK_ERROR_UPDATE_ALERTS_PARAM_IDS
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_UPDATE_ALERTS_PARAM_IDS
             )
 
         ret_val, result = self._make_rest_call(
@@ -2154,15 +2182,17 @@ class CarbonblackConnector(BaseConnector):
     def _create_alert(self, param):
         action_result = self.add_action_result(ActionResult(param))
 
-        query_type = param[CARBONBLACK_JSON_ALERT_TYPE]
+        query_type = param[consts.CARBONBLACK_JSON_ALERT_TYPE]
 
-        if query_type not in VALID_QUERY_TYPE:
+        if query_type not in consts.VALID_QUERY_TYPE:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                CARBONBLACK_ERROR_INVALID_QUERY_TYPE.format(types=", ".join(VALID_QUERY_TYPE)),
+                consts.CARBONBLACK_ERROR_INVALID_QUERY_TYPE.format(
+                    types=", ".join(consts.VALID_QUERY_TYPE)
+                ),
             )
 
-        query = param[CARBONBLACK_JSON_QUERY]
+        query = param[consts.CARBONBLACK_JSON_QUERY]
 
         query = six.moves.urllib.parse.quote(query)
 
@@ -2174,14 +2204,14 @@ class CarbonblackConnector(BaseConnector):
             query_parts[1] = f"q={query_parts[1]}"
             query = "&".join(query_parts)
 
-        name = param[CARBONBLACK_JSON_NAME]
-        read_only = param.get(CARBONBLACK_JSON_READONLY, False)
+        name = param[consts.CARBONBLACK_JSON_NAME]
+        read_only = param.get(consts.CARBONBLACK_JSON_READONLY, False)
 
-        self.save_progress(CARBONBLACK_ADDING_WATCHLIST)
+        self.save_progress(consts.CARBONBLACK_ADDING_WATCHLIST)
 
         # default to binary/modules
         index_type = "modules"
-        if query_type == CARBONBLACK_QUERY_TYPE_PROCESS:
+        if query_type == consts.CARBONBLACK_QUERY_TYPE_PROCESS:
             index_type = "events"
 
         for kvpair in query.split("&"):
@@ -2215,9 +2245,9 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self.save_progress(CARBONBLACK_ADDED_WATCHLIST)
+        self.save_progress(consts.CARBONBLACK_ADDED_WATCHLIST)
 
-        self.save_progress(CARBONBLACK_FETCHING_WATCHLIST_INFO)
+        self.save_progress(consts.CARBONBLACK_FETCHING_WATCHLIST_INFO)
 
         if "id" not in watchlist:
             return action_result.set_status(
@@ -2234,28 +2264,28 @@ class CarbonblackConnector(BaseConnector):
                 watchlist["search_query"][2:].replace("cb.urlver=1&", "")
             )
             watchlist["query_type"] = (
-                CARBONBLACK_QUERY_TYPE_BINARY
+                consts.CARBONBLACK_QUERY_TYPE_BINARY
                 if watchlist["index_type"] == "modules"
-                else CARBONBLACK_QUERY_TYPE_PROCESS
+                else consts.CARBONBLACK_QUERY_TYPE_PROCESS
             )
         except:
             pass
 
         action_result.add_data(watchlist)
 
-        action_result.set_summary({CARBONBLACK_JSON_ADDED_WL_ID: watchlist["id"]})
+        action_result.set_summary({consts.CARBONBLACK_JSON_ADDED_WL_ID: watchlist["id"]})
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _parse_range(self, param, action_result):
-        range = param.get(CARBONBLACK_JSON_RANGE, "0-10")
+        range = param.get(consts.CARBONBLACK_JSON_RANGE, "0-10")
 
         p = parse("{start}-{end}", range)
 
         # Check if the format of the range is correct
         if p is None:
             return (
-                action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_INVALID_RANGE),
+                action_result.set_status(phantom.APP_ERROR, consts.CARBONBLACK_ERROR_INVALID_RANGE),
                 None,
                 None,
             )
@@ -2264,7 +2294,7 @@ class CarbonblackConnector(BaseConnector):
         ret_val, start = self._validate_integer(action_result, p["start"], "range", True)
         if phantom.is_fail(ret_val):
             return (
-                action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_INVALID_RANGE),
+                action_result.set_status(phantom.APP_ERROR, consts.CARBONBLACK_ERROR_INVALID_RANGE),
                 None,
                 None,
             )
@@ -2272,7 +2302,7 @@ class CarbonblackConnector(BaseConnector):
         ret_val, end = self._validate_integer(action_result, p["end"], "range", True)
         if phantom.is_fail(ret_val):
             return (
-                action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_INVALID_RANGE),
+                action_result.set_status(phantom.APP_ERROR, consts.CARBONBLACK_ERROR_INVALID_RANGE),
                 None,
                 None,
             )
@@ -2280,7 +2310,7 @@ class CarbonblackConnector(BaseConnector):
         # Validate the range set
         if end < start:
             return (
-                action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_INVALID_RANGE),
+                action_result.set_status(phantom.APP_ERROR, consts.CARBONBLACK_ERROR_INVALID_RANGE),
                 None,
                 None,
             )
@@ -2325,7 +2355,7 @@ class CarbonblackConnector(BaseConnector):
         return (phantom.APP_SUCCESS, response)
 
     def _hunt_file(self, param):
-        query_type = param[CARBONBLACK_JSON_QUERY_TYPE]
+        query_type = param[consts.CARBONBLACK_JSON_QUERY_TYPE]
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
@@ -2334,19 +2364,25 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        if query_type not in VALID_QUERY_TYPE:
+        if query_type not in consts.VALID_QUERY_TYPE:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                CARBONBLACK_ERROR_INVALID_QUERY_TYPE.format(types=", ".join(VALID_QUERY_TYPE)),
+                consts.CARBONBLACK_ERROR_INVALID_QUERY_TYPE.format(
+                    types=", ".join(consts.VALID_QUERY_TYPE)
+                ),
             )
 
         data = action_result.add_data({query_type: None})
 
-        self.save_progress(CARBONBLACK_DOING_SEARCH.format(query_type=query_type))
+        self.save_progress(consts.CARBONBLACK_DOING_SEARCH.format(query_type=query_type))
 
         # Binary search
         ret_val, results = self._search(
-            query_type, action_result, f"md5:{param[CARBONBLACK_JSON_HASH]}", start=start, rows=rows
+            query_type,
+            action_result,
+            f"md5:{param[consts.CARBONBLACK_JSON_HASH]}",
+            start=start,
+            rows=rows,
         )
 
         if phantom.is_fail(ret_val):
@@ -2355,7 +2391,7 @@ class CarbonblackConnector(BaseConnector):
         if phantom.is_success(ret_val) and results:
             data[query_type] = results
 
-        summary = CARBONBLACK_DISPLAYING_RESULTS_TOTAL.format(
+        summary = consts.CARBONBLACK_DISPLAYING_RESULTS_TOTAL.format(
             displaying=len(results.get("results", [])),
             query_type=query_type,
             total=results.get("total_results", "Unknown"),
@@ -2387,20 +2423,20 @@ class CarbonblackConnector(BaseConnector):
         " Then, you'll need to decide if ip_hostname is required to be used with it
         """
         ret_val, pid = self._validate_integer(
-            self, param.get(CARBONBLACK_JSON_PID), CARBONBLACK_JSON_PID, True
+            self, param.get(consts.CARBONBLACK_JSON_PID), consts.CARBONBLACK_JSON_PID, True
         )
         if phantom.is_fail(ret_val):
             action_result = self.add_action_result(ActionResult(param))
             return action_result.set_status(phantom.APP_ERROR, self.get_status_message())
         ip_hostname = param.get(phantom.APP_JSON_IP_HOSTNAME, "")
-        process = param.get(CARBONBLACK_JSON_PROCESS_NAME, "")
-        cb_id = param.get(CARBONBLACK_JSON_CB_ID, "")
+        process = param.get(consts.CARBONBLACK_JSON_PROCESS_NAME, "")
+        cb_id = param.get(consts.CARBONBLACK_JSON_CB_ID, "")
 
         # We need to validate that the user gave proper input
         # Needs search criteria
         if not pid and not process and not cb_id:
             action_result = self.add_action_result(ActionResult(param))
-            msg = f"Need to specify at least one of {CARBONBLACK_JSON_PROCESS_NAME}, {CARBONBLACK_JSON_PID}, or {CARBONBLACK_JSON_CB_ID}"
+            msg = f"Need to specify at least one of {consts.CARBONBLACK_JSON_PROCESS_NAME}, {consts.CARBONBLACK_JSON_PID}, or {consts.CARBONBLACK_JSON_CB_ID}"
             return action_result.set_status(phantom.APP_ERROR, msg)
 
         # Searching by carbonblack id is a bit different
@@ -2412,7 +2448,7 @@ class CarbonblackConnector(BaseConnector):
         # Need a hostname to search by pid or process id
         if not ip_hostname:
             action_result = self.add_action_result(ActionResult(param))
-            msg = f"Need to specify an IP or hostname to search by {CARBONBLACK_JSON_PROCESS_NAME} or {CARBONBLACK_JSON_PID}"
+            msg = f"Need to specify an IP or hostname to search by {consts.CARBONBLACK_JSON_PROCESS_NAME} or {consts.CARBONBLACK_JSON_PID}"
             return action_result.set_status(phantom.APP_ERROR, msg)
 
         # Get a list of systems matching ip/hostname
@@ -2429,7 +2465,7 @@ class CarbonblackConnector(BaseConnector):
         if not systems:
             self.add_action_result(sys_info_ar)
             return sys_info_ar.set_status(
-                phantom.APP_ERROR, CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
+                phantom.APP_ERROR, consts.CARBONBLACK_ERROR_NO_ENDPOINTS.format(ip_hostname)
             )
 
         # Generate query parameters
@@ -2493,13 +2529,16 @@ class CarbonblackConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(param))
 
         ret_val, session_id = self._validate_integer(
-            action_result, param.get(CARBONBLACK_JSON_SESSION_ID), CARBONBLACK_JSON_SESSION_ID, True
+            action_result,
+            param.get(consts.CARBONBLACK_JSON_SESSION_ID),
+            consts.CARBONBLACK_JSON_SESSION_ID,
+            True,
         )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         url = f"/v1/cblr/session/{session_id}/keepalive"
-        error_msg = CARBONBLACK_ERROR_RESET_SESSION.format(session_id=session_id)
+        error_msg = consts.CARBONBLACK_ERROR_RESET_SESSION.format(session_id=session_id)
 
         # make a rest call to get the info
         ret_val, response = self._make_rest_call(
@@ -2518,24 +2557,24 @@ class CarbonblackConnector(BaseConnector):
             pass
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, CARBONBLACK_SUCC_RESET_SESSION.format(session_id=session_id)
+            phantom.APP_SUCCESS, consts.CARBONBLACK_SUCC_RESET_SESSION.format(session_id=session_id)
         )
 
     def _paginator(self, endpoint, action_result, max_containers=None):
         result_list = list()
         result_limit = (
-            min(int(max_containers), MAX_PAGINATION_RESULTS)
+            min(int(max_containers), consts.MAX_PAGINATION_RESULTS)
             if max_containers
-            else MAX_PAGINATION_RESULTS
+            else consts.MAX_PAGINATION_RESULTS
         )
         response_bytes = 0
-        deadline = time.monotonic() + PAGINATION_DEADLINE_SECONDS
+        deadline = time.monotonic() + consts.PAGINATION_DEADLINE_SECONDS
 
         # Make an API call first time for retrieving total records
         ret_val, response = self._make_rest_call(
             f"{endpoint}&rows={min(100, result_limit)}",
             action_result,
-            max_response_bytes=MAX_PAGINATION_RESPONSE_BYTES,
+            max_response_bytes=consts.MAX_PAGINATION_RESPONSE_BYTES,
             deadline=deadline,
         )
 
@@ -2558,10 +2597,10 @@ class CarbonblackConnector(BaseConnector):
             return None
 
         if not max_containers and total_results > result_limit:
-            action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            action_result.set_status(phantom.APP_ERROR, consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
             return None
         if len(result) > result_limit:
-            action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            action_result.set_status(phantom.APP_ERROR, consts.CARBONBLACK_ERROR_PAGINATION_LIMIT)
             return None
 
         response_bytes += self._last_response_size
@@ -2573,8 +2612,10 @@ class CarbonblackConnector(BaseConnector):
         page_count = 1
         while start < total_results:
             page_count += 1
-            if page_count > MAX_PAGINATION_PAGES:
-                action_result.set_status(phantom.APP_ERROR, CARBONBLACK_ERROR_PAGINATION_LIMIT)
+            if page_count > consts.MAX_PAGINATION_PAGES:
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.CARBONBLACK_ERROR_PAGINATION_LIMIT
+                )
                 return None
             remaining = result_limit - len(result_list)
             if remaining <= 0:
@@ -2583,7 +2624,7 @@ class CarbonblackConnector(BaseConnector):
             ret_val, response = self._make_rest_call(
                 endpoint_temp,
                 action_result,
-                max_response_bytes=MAX_PAGINATION_RESPONSE_BYTES - response_bytes,
+                max_response_bytes=consts.MAX_PAGINATION_RESPONSE_BYTES - response_bytes,
                 deadline=deadline,
             )
             if phantom.is_fail(ret_val):
@@ -2706,7 +2747,7 @@ class CarbonblackConnector(BaseConnector):
 
     def _test_connectivity(self, param):
         # Progress
-        self.save_progress(CARBONBLACK_USING_BASE_URL.format(base_url=self._base_url))
+        self.save_progress(consts.CARBONBLACK_USING_BASE_URL.format(base_url=self._base_url))
 
         url = self._base_url
         host = url[url.find("//") + 2 :]
@@ -2720,10 +2761,10 @@ class CarbonblackConnector(BaseConnector):
         ret_val = self._validate_version(action_result)
 
         if phantom.is_fail(ret_val):
-            action_result.append_to_message(CARBONBLACK_ERROR_CONNECTIVITY_TEST)
+            action_result.append_to_message(consts.CARBONBLACK_ERROR_CONNECTIVITY_TEST)
             return action_result.get_status()
 
-        self.save_progress(CARBONBLACK_SUCC_CONNECTIVITY_TEST)
+        self.save_progress(consts.CARBONBLACK_SUCC_CONNECTIVITY_TEST)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def handle_action(self, param):
