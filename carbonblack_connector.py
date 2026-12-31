@@ -2657,9 +2657,8 @@ class CarbonblackConnector(BaseConnector):
                 return None
             result_list.extend(result)
 
-            if max_containers:
-                if int(max_containers) <= len(result_list):
-                    return result_list[:max_containers]
+            if max_containers and int(max_containers) <= len(result_list):
+                return result_list[:max_containers]
 
             start += len(result)
 
