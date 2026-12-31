@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.0.1 <br>
 Product Vendor: Bit9 <br>
 Product Name: Carbon Black <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app supports executing various endpoint-based investigative and containment actions on Carbon Black Response
 
