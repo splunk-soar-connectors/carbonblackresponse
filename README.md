@@ -1,7 +1,7 @@
 # Carbon Black Response
 
 Publisher: Splunk <br>
-Connector Version: 3.0.1 <br>
+Connector Version: 3.0.2 <br>
 Product Vendor: Bit9 <br>
 Product Name: Carbon Black <br>
 Minimum Product Version: 7.0.0
