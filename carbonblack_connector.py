@@ -106,7 +106,7 @@ class CarbonblackConnector(BaseConnector):
         # Fetching the Python major version
         try:
             self._python_version = int(sys.version_info[0])
-        except:
+        except BaseException:
             return self.set_status(
                 phantom.APP_ERROR,
                 "Error occurred while getting the Phantom server's Python major version.",
@@ -135,7 +135,7 @@ class CarbonblackConnector(BaseConnector):
                     error_msg = e.args[1]
                 elif len(e.args) == 1:
                     error_msg = e.args[0]
-        except:
+        except BaseException:
             error_code = consts.CARBONBLACK_ERROR_CODE_MSG
             error_msg = consts.CARBONBLACK_ERROR_MSG
 
@@ -143,7 +143,7 @@ class CarbonblackConnector(BaseConnector):
             error_msg = self._handle_py_ver_compat_for_input_str(error_msg)
         except TypeError:
             error_msg = consts.CARBONBLACK_UNICODE_DAMMIT_TYPE_ERROR_MSG
-        except:
+        except BaseException:
             error_msg = consts.CARBONBLACK_ERROR_MSG
 
         return f"Error Code: {error_code}. Error Message: {error_msg}"
@@ -159,7 +159,7 @@ class CarbonblackConnector(BaseConnector):
         try:
             if input_str and self._python_version == 2:
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
-        except:
+        except BaseException:
             self.debug_print(
                 "Error occurred while handling python 2to3 compatibility for the input string"
             )
@@ -176,7 +176,7 @@ class CarbonblackConnector(BaseConnector):
                     ), None
 
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR,
                     consts.CARBONBLACK_ERROR_INVALID_INTEGER_VALUE.format(msg="", param=key),
@@ -402,7 +402,7 @@ class CarbonblackConnector(BaseConnector):
             # Try a json parse
             try:
                 resp_json = r.json()
-            except:
+            except BaseException:
                 return (
                     action_result.set_status(
                         phantom.APP_ERROR,
@@ -591,7 +591,7 @@ class CarbonblackConnector(BaseConnector):
         # Convert to an unsigned int
         try:
             input_ip = int(input_ip)
-        except:
+        except BaseException:
             return ""
         input_ip = ctypes.c_uint32(input_ip).value
         # long(input_ip) & 0xffffffff
@@ -817,7 +817,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": resp["status"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -1018,7 +1018,7 @@ class CarbonblackConnector(BaseConnector):
         if observed_filename:
             try:
                 file_name = observed_filename[0].split("\\")[-1]
-            except:
+            except BaseException:
                 pass
 
         # move the file to the vault
@@ -1112,7 +1112,7 @@ class CarbonblackConnector(BaseConnector):
             if observed_filename:
                 try:
                     file_name = observed_filename[0].split("\\")[-1]
-                except:
+                except BaseException:
                     pass
 
         # move the file to the vault
@@ -1160,7 +1160,7 @@ class CarbonblackConnector(BaseConnector):
         command = param["command"].lower()
         try:
             data = json.loads(param["data"])
-        except:
+        except BaseException:
             return action_result.set_status(
                 phantom.APP_ERROR,
                 "Error while parsing json string provided in data parameter. Please provide a valid JSON string.",
@@ -1186,7 +1186,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": resp["status"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(phantom.APP_SUCCESS, "Run command successful")
@@ -1231,7 +1231,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": resp["status"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(phantom.APP_SUCCESS, "Program executed successfully")
@@ -1272,7 +1272,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": resp["status"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(phantom.APP_SUCCESS, "Memory dump successful")
@@ -1340,7 +1340,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": resp["status"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(phantom.APP_SUCCESS, "Put file successful")
@@ -1467,7 +1467,7 @@ class CarbonblackConnector(BaseConnector):
                 with open(zip_file_path, "wb") as fd:
                     for chunk in response.iter_content(chunk_size=128):
                         fd.write(chunk)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, "Error occurred while downloading the file"
                 )
@@ -1913,7 +1913,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": "success"})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(
@@ -1938,7 +1938,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"license_valid": response["license_valid"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -1979,7 +1979,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": "success"})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(
@@ -2061,7 +2061,7 @@ class CarbonblackConnector(BaseConnector):
                     if watchlist["index_type"] == "modules"
                     else consts.CARBONBLACK_QUERY_TYPE_PROCESS
                 )
-            except:
+            except BaseException:
                 pass
             action_result.add_data(watchlist)
 
@@ -2268,7 +2268,7 @@ class CarbonblackConnector(BaseConnector):
                 if watchlist["index_type"] == "modules"
                 else consts.CARBONBLACK_QUERY_TYPE_PROCESS
             )
-        except:
+        except BaseException:
             pass
 
         action_result.add_data(watchlist)
@@ -2553,7 +2553,7 @@ class CarbonblackConnector(BaseConnector):
 
         try:
             action_result.update_summary({"status": response["status"]})
-        except:
+        except BaseException:
             pass
 
         return action_result.set_status(

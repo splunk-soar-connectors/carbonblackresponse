@@ -237,7 +237,7 @@ def get_file_detail_ctx(result):
             data["file_details"]["endpoint"] = [
                 dict(zip(("host", "sensor"), x.split("|"))) for x in endpoints
             ]
-        except:
+        except BaseException:
             data["file_details"]["endpoint"] = [
                 dict(list(zip(("host", "sensor"), x.split("|")))) for x in endpoints
             ]
