@@ -1,4 +1,4 @@
-# File: carbonblack_connector.py
+# This source file is carbonblack_connector.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -378,7 +378,6 @@ class CarbonblackConnector(BaseConnector):
             )
 
         # It's ok if r.text is None, dump that
-        # action_result.add_debug_data({'r_text': r.text if r else 'r is None'})
 
         if r.status_code in additional_succ_codes:
             response = additional_succ_codes[r.status_code]
@@ -558,10 +557,6 @@ class CarbonblackConnector(BaseConnector):
         hostname = event_json["process"]["hostname"]
         connection_dict = {}
 
-        # connection_dict['process_name'] = name
-        # connection_dict['pid'] = pid
-        # connection_dict['hostname'] = hostname
-        # connection_dict['process_id'] = cb_id
         connection_dict["connections"] = []
 
         connection = {}
@@ -579,8 +574,6 @@ class CarbonblackConnector(BaseConnector):
             connection["domain"] = fields[4]
             connection["direction"] = "outbound" if fields[5] == "true" else "inbound"
             action_result.add_data(connection.copy())
-            # connection_dict['connections'].append(connection)
-        # action_result.add_data(connection_dict)
         return
 
     def _to_ip(self, input_ip):
@@ -594,8 +587,6 @@ class CarbonblackConnector(BaseConnector):
         except BaseException:
             return ""
         input_ip = ctypes.c_uint32(input_ip).value
-        # long(input_ip) & 0xffffffff
-        # input_ip = long(input_ip)
         return socket.inet_ntoa(struct.pack("!L", input_ip))
 
     def _get_existing_live_session_id(self, sensor_id, action_result):
@@ -988,9 +979,6 @@ class CarbonblackConnector(BaseConnector):
         # Open the zip file
         zf = zipfile.ZipFile(zip_file_path)
 
-        # zipped_file_names = zf.namelist()
-        # zipped_file_names = zipped_file_names
-
         try:
             # extract them
             zf.extractall(local_dir)
@@ -1077,9 +1065,6 @@ class CarbonblackConnector(BaseConnector):
 
         # Open the zip file
         zf = zipfile.ZipFile(zip_file_path)
-
-        # zipped_file_names = zf.namelist()
-        # zipped_file_names = zipped_file_names
 
         try:
             # extract them
@@ -2519,7 +2504,6 @@ class CarbonblackConnector(BaseConnector):
             self.debug_print(
                 f"This version of CarbonBlack is not officially supported. Supported versions: '{version_regex}'"
             )
-            # self.save_progress(message)
 
         self.save_progress("Version validation done")
 
